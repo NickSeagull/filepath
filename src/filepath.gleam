@@ -33,14 +33,24 @@ fn is_windows() -> Bool
 /// ```
 ///
 pub fn join(left: String, right: String) -> String {
-  case left, right {
-    _, "/" -> left
-    "", _ -> relative(right)
-    "/", "/" <> _ -> right
-    "/", _ -> left <> right
-    _, _ ->
+  let is_empty = string.is_empty
+  case
+    is_root(right),
+    is_empty(left),
+    is_root(left) && is_absolute(right),
+    is_root(left)
+  {
+    // _, "/" -> left
+    // "", _ -> relative(right)
+    // "/", "/" <> _ -> right
+    // "/", _ -> left <> right
+    True, False, False, False -> left
+    False, True, False, False -> relative(right)
+    False, False, True, False -> right
+    False, False, False, True -> left <> right
+    _, _, _, _ ->
       remove_trailing_slash(left)
-      |> string.append("/")
+      |> string.append(separator())
       |> string.append(relative(right))
   }
   |> remove_trailing_slash
@@ -53,8 +63,15 @@ fn relative(path: String) -> String {
   }
 }
 
+fn separator() -> String {
+  case is_windows() {
+    True -> "\\"
+    False -> "/"
+  }
+}
+
 fn remove_trailing_slash(path: String) -> String {
-  case string.ends_with(path, "/") {
+  case string.ends_with(path, separator()) {
     True -> string.drop_end(path, 1)
     False -> path
   }
@@ -63,7 +80,7 @@ fn remove_trailing_slash(path: String) -> String {
 // TODO: Windows support
 /// Split a path into its segments.
 ///
-/// When running on Windows both `/` and `\` are treated as path separators, and 
+/// When running on Windows both `/` and `\` are treated as path separators, and
 /// if the path starts with a drive letter then the drive letter then it is
 /// lowercased.
 ///
@@ -173,6 +190,13 @@ fn pop_windows_drive_specifier(path: String) -> #(Option(String), String) {
   }
 }
 
+fn starts_with_windows_drive(path: String) -> Bool {
+  case pop_windows_drive_specifier(path) {
+    #(Some(_), _) -> True
+    _ -> False
+  }
+}
+
 /// Get the file extension of a path.
 ///
 /// ## Examples
@@ -198,24 +222,24 @@ pub fn extension(path: String) -> Result(String, Nil) {
 }
 
 /// Remove the extension from a file, if it has any.
-/// 
+///
 /// ## Examples
-/// 
+///
 /// ```gleam
 /// strip_extension("src/main.gleam")
 /// // -> "src/main"
 /// ```
-/// 
+///
 /// ```gleam
 /// strip_extension("package.tar.gz")
 /// // -> "package.tar"
 /// ```
-/// 
+///
 /// ```gleam
 /// strip_extension("src/gleam")
 /// // -> "src/gleam"
 /// ```
-/// 
+///
 pub fn strip_extension(path: String) -> String {
   case extension(path) {
     Ok(extension) ->
@@ -292,7 +316,17 @@ fn get_directory_name(
 /// ```
 ///
 pub fn is_absolute(path: String) -> Bool {
-  string.starts_with(path, "/")
+  case is_windows() {
+    True -> starts_with_windows_drive(path)
+    False -> string.starts_with(path, "/")
+  }
+}
+
+pub fn is_root(path: String) -> Bool {
+  case is_windows() {
+    True -> starts_with_windows_drive(path) && string.length(path) == 3
+    False -> string.starts_with(path, "/")
+  }
 }
 
 //TODO: windows support

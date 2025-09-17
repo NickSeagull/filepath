@@ -20,6 +20,16 @@ fn windows_only(f: fn() -> whatever) -> Nil {
   }
 }
 
+fn unix_only(f: fn() -> whatever) -> Nil {
+  case is_windows() {
+    False -> {
+      f()
+      Nil
+    }
+    True -> Nil
+  }
+}
+
 pub fn split_0_test() {
   filepath.split("")
   |> should.equal([])
@@ -108,11 +118,13 @@ pub fn split_windows_6_test() {
 }
 
 pub fn join_0_test() {
+  use <- unix_only
   filepath.join("/one", "two")
   |> should.equal("/one/two")
 }
 
 pub fn join_1_test() {
+  use <- unix_only
   filepath.join("~", "one")
   |> should.equal("~/one")
 }
@@ -138,21 +150,25 @@ pub fn join_5_test() {
 }
 
 pub fn join_6_test() {
+  use <- unix_only
   filepath.join("one", "/two")
   |> should.equal("one/two")
 }
 
 pub fn join_7_test() {
+  use <- unix_only
   filepath.join("/one", "/two")
   |> should.equal("/one/two")
 }
 
 pub fn join_8_test() {
+  use <- unix_only
   filepath.join("/one", "/two")
   |> should.equal("/one/two")
 }
 
 pub fn join_9_test() {
+  use <- unix_only
   filepath.join("/one", "./two")
   |> should.equal("/one/./two")
 }
@@ -163,13 +179,33 @@ pub fn join_10_test() {
 }
 
 pub fn join_11_test() {
+  use <- unix_only
   filepath.join("/one", "/two/three/")
   |> should.equal("/one/two/three")
 }
 
 pub fn join_12_test() {
+  use <- unix_only
   filepath.join("/", "one")
   |> should.equal("/one")
+}
+
+pub fn join_13_test() {
+  use <- windows_only
+  filepath.join("C:\\one", "two")
+  |> should.equal("C:\\one\\two")
+}
+
+pub fn join_14_test() {
+  use <- windows_only
+  filepath.join("C:\\one\\two", "three")
+  |> should.equal("C:\\one\\two\\three")
+}
+
+pub fn join_15_test() {
+  use <- windows_only
+  filepath.join("C:\\one", "two\\three")
+  |> should.equal("C:\\one\\two\\three")
 }
 
 pub fn extension_0_test() {
